@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Productivity Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'pink-accent': '#ec4899',
+                        'pink-light': '#f9a8d4',
+                        'pink-dark': '#be185d'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-white text-black font-sans">
+    <!-- Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full bg-gray-50 border-r border-gray-200 z-50 transition-all duration-300 ease-in-out w-64">
+        <div class="p-4">
+            <div class="flex items-center justify-between mb-8">
+                <h1 class="text-xl font-semibold text-gray-800">Productivity Hub</h1>
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-200 transition-colors">
+                    <i data-feather="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <nav class="space-y-2">
+                <button class="nav-item w-full flex items-center space-x-3 px-3 py-3 rounded-lg hover:bg-pink-50 hover:text-pink-accent transition-all duration-200 text-left" data-section="todos">
+                    <i data-feather="check-square" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text">To-do List</span>
+                </button>
+                
+                <button class="nav-item w-full flex items-center space-x-3 px-3 py-3 rounded-lg hover:bg-pink-50 hover:text-pink-accent transition-all duration-200 text-left" data-section="pomodoro">
+                    <i data-feather="clock" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text">Pomodoro Timer</span>
+                </button>
+                
+                <button class="nav-item w-full flex items-center space-x-3 px-3 py-3 rounded-lg hover:bg-pink-50 hover:text-pink-accent transition-all duration-200 text-left" data-section="calendar">
+                    <i data-feather="calendar" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text">Calendar</span>
+                </button>
+                
+                <!-- Pages Section -->
+                <div class="pages-section">
+                    <button class="nav-item w-full flex items-center justify-between px-3 py-3 rounded-lg hover:bg-pink-50 hover:text-pink-accent transition-all duration-200 text-left" data-section="pages-dashboard">
+                        <div class="flex items-center space-x-3">
+                            <i data-feather="file-text" class="w-5 h-5 flex-shrink-0"></i>
+                            <span class="nav-text">Pages</span>
+                        </div>
+                        <button id="add-page-sidebar" class="add-page-btn p-1 rounded hover:bg-pink-100 transition-colors flex items-center justify-center" onclick="event.stopPropagation(); createNewPageDirect()">
+                            <i data-feather="plus" class="w-4 h-4 flex-shrink-0 text-pink-accent"></i>
+                        </button>
+                    </button>
+                    
+                    <!-- Individual Pages List -->
+                    <div id="sidebar-pages-list" class="nav-text ml-8 mt-2 space-y-1">
+                        <!-- Pages will be dynamically inserted here -->
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="transition-all duration-300 ease-in-out ml-64">
+        <!-- To-do List Section -->
+        <div id="todos-section" class="section p-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900">To-do List</h2>
+                        <p class="text-gray-600 mt-2">Organize your tasks and track your progress with a clean, intuitive interface</p>
+                    </div>
+                    <button id="add-todo-btn" class="flex items-center space-x-2 bg-pink-accent text-white px-4 py-2 rounded-lg hover:bg-pink-dark transition-colors shadow-lg hover:shadow-xl">
+                        <i data-feather="plus" class="w-4 h-4"></i>
+                        <span>Add Task</span>
+                    </button>
+                </div>
+                
+                <!-- Progress Overview -->
+                <div class="bg-gradient-to-r from-pink-50 to-purple-50 rounded-xl p-6 mb-8 border border-pink-100">
+                    <div class="grid grid-cols-3 gap-6 text-center">
+                        <div>
+                            <div id="total-tasks" class="text-2xl font-bold text-gray-900">0</div>
+                            <div class="text-sm text-gray-600">Total Tasks</div>
+                        </div>
+                        <div>
+                            <div id="completed-tasks" class="text-2xl font-bold text-pink-accent">0</div>
+                            <div class="text-sm text-gray-600">Completed</div>
+                        </div>
+                        <div>
+                            <div id="pending-tasks" class="text-2xl font-bold text-orange-500">0</div>
+                            <div class="text-sm text-gray-600">Pending</div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="progress-bar" class="bg-gradient-to-r from-pink-accent to-purple-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="todos-container" class="space-y-3">
+                    <!-- Todos will be dynamically inserted here -->
+                </div>
+                
+                <div id="empty-todos" class="text-center py-16 text-gray-500 hidden">
+                    <i data-feather="check-circle" class="w-16 h-16 mx-auto mb-4 text-gray-300"></i>
+                    <p class="text-lg">No tasks yet. Add one to get started!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pomodoro Timer Section -->
+        <div id="pomodoro-section" class="section p-8 hidden">
+            <div class="max-w-2xl mx-auto text-center">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-gray-900">Pomodoro Timer</h2>
+                    <p class="text-gray-600 mt-2">Boost your productivity with focused work sessions and regular breaks</p>
+                </div>
+                
+                <div class="relative w-64 h-64 mx-auto mb-8">
+                    <svg class="w-64 h-64 transform -rotate-90" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="45" stroke="#f3f4f6" stroke-width="4" fill="none"/>
+                        <circle id="progress-circle" cx="50" cy="50" r="45" stroke="#ec4899" stroke-width="4" fill="none" 
+                                stroke-dasharray="283" stroke-dashoffset="283" class="transition-all duration-1000 ease-linear"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="timer-display" class="text-4xl font-bold text-gray-900">25:00</div>
+                        <div id="timer-mode" class="text-sm text-gray-600 mt-2">Work Session</div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center space-x-4 mb-8">
+                    <button id="start-timer" class="bg-pink-accent text-white px-6 py-3 rounded-lg hover:bg-pink-dark transition-colors">
+                        <i data-feather="play" class="w-4 h-4 inline mr-2"></i>Start
+                    </button>
+                    <button id="pause-timer" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+                        <i data-feather="pause" class="w-4 h-4 inline mr-2"></i>Pause
+                    </button>
+                    <button id="reset-timer" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+                        <i data-feather="rotate-ccw" class="w-4 h-4 inline mr-2"></i>Reset
+                    </button>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Settings</h3>
+                    <div class="grid grid-cols-3 gap-4 text-sm">
+                        <div>
+                            <label class="block text-gray-600 mb-2">Work (min)</label>
+                            <input id="work-duration" type="number" value="25" min="1" max="60" class="w-full p-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-gray-600 mb-2">Short Break (min)</label>
+                            <input id="short-break" type="number" value="5" min="1" max="30" class="w-full p-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-gray-600 mb-2">Long Break (min)</label>
+                            <input id="long-break" type="number" value="15" min="1" max="60" class="w-full p-2 border rounded-lg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Section -->
+        <div id="calendar-section" class="section p-8 hidden">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900">Calendar</h2>
+                        <p class="text-gray-600 mt-2">Plan your events and stay organized with our intuitive calendar view</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center space-x-4">
+                        <button id="prev-month" class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <span id="current-month" class="text-xl font-semibold min-w-40 text-center"></span>
+                        <button id="next-month" class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <button id="add-event-btn" class="bg-pink-accent text-white px-4 py-2 rounded-lg hover:bg-pink-dark transition-colors">
+                        <i data-feather="plus" class="w-4 h-4 inline mr-2"></i>Add Event
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <div class="grid grid-cols-7 bg-gray-50">
+                        <div class="p-4 text-center font-semibold text-gray-700">Sun</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Mon</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Tue</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Wed</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Thu</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Fri</div>
+                        <div class="p-4 text-center font-semibold text-gray-700">Sat</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7">
+                        <!-- Calendar days will be dynamically inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pages Dashboard Section -->
+        <div id="pages-dashboard-section" class="section p-8 hidden">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900">Pages</h2>
+                        <p class="text-gray-600 mt-2">Create and manage your notes, documents, and ideas in one place</p>
+                    </div>
+                    <button id="add-page-btn" class="bg-pink-accent text-white px-4 py-2 rounded-lg hover:bg-pink-dark transition-colors shadow-lg hover:shadow-xl" onclick="createNewPageDirect()">
+                        <i data-feather="plus" class="w-4 h-4 inline mr-2"></i>New Page
+                    </button>
+                </div>
+                
+                <div id="pages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                    <!-- Pages cards will be dynamically inserted here -->
+                </div>
+                
+                <div id="empty-pages-dashboard" class="text-center py-16 text-gray-500 hidden">
+                    <i data-feather="file-plus" class="w-20 h-20 mx-auto mb-4 text-gray-300"></i>
+                    <h3 class="text-xl font-semibold mb-2">No pages yet</h3>
+                    <p class="text-gray-400 mb-6">Create your first page to start writing and organizing your thoughts</p>
+                    <button onclick="openPageModal()" class="bg-pink-accent text-white px-6 py-3 rounded-lg hover:bg-pink-dark transition-colors">
+                        <i data-feather="plus" class="w-4 h-4 inline mr-2"></i>Create Your First Page
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Individual Page Section -->
+        <div id="page-view-section" class="section p-8 hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <button id="back-to-pages" class="flex items-center space-x-2 text-gray-600 hover:text-pink-accent transition-colors">
+                        <i data-feather="arrow-left" class="w-4 h-4"></i>
+                        <span>Back to Pages</span>
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <span id="page-last-modified" class="text-sm text-gray-500"></span>
+                        <button id="share-page-view" class="text-gray-600 hover:text-pink-accent transition-colors p-2 rounded hover:bg-gray-100">
+                            <i data-feather="share-2" class="w-5 h-5"></i>
+                        </button>
+                        <button id="delete-page-view" class="text-gray-600 hover:text-red-500 transition-colors p-2 rounded hover:bg-gray-100">
+                            <i data-feather="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-8 min-h-96">
+                    <input id="page-view-title" type="text" placeholder="Untitled Page" class="text-3xl font-bold border-none outline-none w-full mb-6 text-gray-900 bg-white">
+                    <hr class="border-gray-100 mb-6">
+                    <textarea id="page-view-content" placeholder="Start writing your thoughts here..." class="w-full h-96 border-none outline-none resize-none text-gray-700 leading-relaxed text-lg bg-white"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for adding/editing todos -->
+    <div id="todo-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 id="todo-modal-title" class="text-xl font-semibold mb-4">Add New Task</h3>
+            <form id="todo-form">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Task Title</label>
+                    <input id="todo-title" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Description (optional)</label>
+                    <textarea id="todo-description" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none h-24 resize-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancel-todo" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-pink-accent text-white rounded-lg hover:bg-pink-dark transition-colors">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for adding/editing events -->
+    <div id="event-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 id="event-modal-title" class="text-xl font-semibold mb-4">Add New Event</h3>
+            <form id="event-form">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Event Title</label>
+                    <input id="event-title" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Date</label>
+                    <input id="event-date" type="date" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Time</label>
+                    <input id="event-time" type="time" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Description (optional)</label>
+                    <textarea id="event-description" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none h-20 resize-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancel-event" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-pink-accent text-white rounded-lg hover:bg-pink-dark transition-colors">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for adding/editing pages -->
+    <div id="page-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 id="page-modal-title" class="text-xl font-semibold mb-4">Create New Page</h3>
+            <form id="page-form">
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-medium mb-2">Page Title</label>
+                    <input id="page-title-input" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-accent focus:border-transparent outline-none" required placeholder="Enter page title...">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancel-page" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-pink-accent text-white rounded-lg hover:bg-pink-dark transition-colors">Create Page</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        feather.replace();
+    </script>
+</body>
+</html>
